@@ -4,11 +4,10 @@ Presentation only: every value comes from build_market_snapshot().
 No provider call and no analytical formula belongs in this file.
 """
 
-from dash import Dash, dcc, html
 import plotly.graph_objects as go
+from dash import Dash, dcc, html
 
 from main import build_market_snapshot
-
 
 # ── data: snapshot only ───────────────────────────────
 snapshot = build_market_snapshot()
@@ -61,8 +60,13 @@ def card(title, children, **style):
 
 def context_line(label, value):
     return html.Div(
-        style={"display": "flex", "justifyContent": "space-between", "gap": "16px",
-               "fontSize": "13px", "padding": "4px 0"},
+        style={
+            "display": "flex",
+            "justifyContent": "space-between",
+            "gap": "16px",
+            "fontSize": "13px",
+            "padding": "4px 0",
+        },
         children=[
             html.Span(label, style={"color": MID}),
             html.Span(value, style={"color": WHITE, "textAlign": "right"}),
@@ -72,9 +76,12 @@ def context_line(label, value):
 
 def indicator(title, value, suffix):
     color = GREEN if value >= 0 else RED
-    return card(title, [
-        html.Div(f"{value:+.2f}{suffix}", style={"fontSize": "28px", "color": color}),
-    ])
+    return card(
+        title,
+        [
+            html.Div(f"{value:+.2f}{suffix}", style={"fontSize": "28px", "color": color}),
+        ],
+    )
 
 
 def base_100_trace(series, name, color, dash):
@@ -88,19 +95,26 @@ def base_100_trace(series, name, color, dash):
 
 
 # ── context ───────────────────────────────────────────
-context = card("Comparison context", [
-    context_line("Provider", provider),
-    context_line("Access mode", access_mode),
-    context_line("Instrument", f"{instrument['ticker']} - {instrument['name']}"),
-    context_line("Benchmark", f"{benchmark['ticker']} - {benchmark['name']}"),
-    context_line("Lookback", lookback),
-    context_line("Interval", interval),
-])
+context = card(
+    "Comparison context",
+    [
+        context_line("Provider", provider),
+        context_line("Access mode", access_mode),
+        context_line("Instrument", f"{instrument['ticker']} - {instrument['name']}"),
+        context_line("Benchmark", f"{benchmark['ticker']} - {benchmark['name']}"),
+        context_line("Lookback", lookback),
+        context_line("Interval", interval),
+    ],
+)
 
 
 # ── three performance indicators ──────────────────────
 performance = html.Div(
-    style={"display": "grid", "gridTemplateColumns": "repeat(auto-fit, minmax(200px, 1fr))", "gap": "14px"},
+    style={
+        "display": "grid",
+        "gridTemplateColumns": "repeat(auto-fit, minmax(200px, 1fr))",
+        "gap": "14px",
+    },
     children=[
         indicator(f"Instrument return ({instrument['ticker']})", instrument_return, "%"),
         indicator(f"Benchmark return ({benchmark['ticker']})", benchmark_return, "%"),
@@ -135,19 +149,35 @@ app.index_string = app.index_string.replace(
 )
 
 app.layout = html.Div(
-    style={"backgroundColor": BG, "color": WHITE, "fontFamily": FONT, "minHeight": "100vh",
-           "padding": "24px 16px", "boxSizing": "border-box"},
+    style={
+        "backgroundColor": BG,
+        "color": WHITE,
+        "fontFamily": FONT,
+        "minHeight": "100vh",
+        "padding": "24px 16px",
+        "boxSizing": "border-box",
+    },
     children=[
         html.Div(
-            style={"maxWidth": "1100px", "margin": "0 auto", "display": "flex",
-                   "flexDirection": "column", "gap": "14px"},
+            style={
+                "maxWidth": "1100px",
+                "margin": "0 auto",
+                "display": "flex",
+                "flexDirection": "column",
+                "gap": "14px",
+            },
             children=[
                 html.H1("MarketPulse", style={"margin": "0", "fontSize": "24px"}),
-                html.P("Instrument vs Benchmark market comparison",
-                       style={"margin": "0", "color": MID, "fontSize": "13px"}),
+                html.P(
+                    "Instrument vs Benchmark market comparison",
+                    style={"margin": "0", "color": MID, "fontSize": "13px"},
+                ),
                 context,
                 performance,
-                html.Div(style={**CARD_STYLE, "padding": "6px"}, children=[dcc.Graph(figure=figure)]),
+                html.Div(
+                    style={**CARD_STYLE, "padding": "6px"},
+                    children=[dcc.Graph(figure=figure)],
+                ),
             ],
         ),
     ],
