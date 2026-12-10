@@ -1,7 +1,7 @@
 """Bloomberg CSV provider — offline / sample data only."""
 
-from pathlib import Path
 import csv
+from pathlib import Path
 
 SAMPLE_PATH = Path(__file__).resolve().parent.parent.parent / "data" / "bloomberg_sample.csv"
 

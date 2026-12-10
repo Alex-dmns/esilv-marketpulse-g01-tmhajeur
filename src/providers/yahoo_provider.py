@@ -2,7 +2,6 @@
 
 import yfinance as yf
 
-
 INTERVAL_MAP = {
     "1d": "1d",
     "1wk": "1wk",
