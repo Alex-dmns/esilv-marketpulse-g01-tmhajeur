@@ -1,6 +1,6 @@
-from pathlib import Path
 import csv
 import json
+from pathlib import Path
 
 from analytics import (
     align_series,
@@ -10,7 +10,6 @@ from analytics import (
 )
 from providers import bloomberg_provider
 from providers.yahoo_provider import YAHOO_SYMBOLS, fetch_yahoo_prices
-
 
 DATA_DIR = Path("data/sample")
 
@@ -168,8 +167,10 @@ def main():
     )
     print()
     print("Base 100")
-    print(f"{instrument['ticker']:<6}: {instrument_base_100[0]['value']:.2f} -> {instrument_base_100[-1]['value']:.2f}")
-    print(f"{benchmark['ticker']:<6}: {benchmark_base_100[0]['value']:.2f} -> {benchmark_base_100[-1]['value']:.2f}")
+    inst_start, inst_end = instrument_base_100[0]["value"], instrument_base_100[-1]["value"]
+    print(f"{instrument['ticker']:<6}: {inst_start:.2f} -> {inst_end:.2f}")
+    bench_start, bench_end = benchmark_base_100[0]["value"], benchmark_base_100[-1]["value"]
+    print(f"{benchmark['ticker']:<6}: {bench_start:.2f} -> {bench_end:.2f}")
 
 
 if __name__ == "__main__":
