@@ -43,3 +43,17 @@ def calculate_base_100(prices):
         )
 
     return result
+
+
+def calculate_max_drawdown(prices):
+    if not prices:
+        raise ValueError("prices must not be empty")
+
+    peak = prices[0]["close"]
+    max_drawdown = 0.0
+
+    for row in prices:
+        peak = max(peak, row["close"])
+        max_drawdown = min(max_drawdown, (row["close"] / peak - 1) * 100)
+
+    return max_drawdown
