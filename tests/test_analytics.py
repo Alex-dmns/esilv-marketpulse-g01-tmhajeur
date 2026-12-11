@@ -62,3 +62,8 @@ def test_calculate_period_return_single_row_is_zero():
     prices = [row("2026-09-01", "AAPL", 250.0)]
 
     assert calculate_period_return(prices) == 0
+
+
+def test_calculate_period_return_empty_prices_raises_value_error():
+    with pytest.raises(ValueError, match="at least one observation"):
+        calculate_period_return([])
