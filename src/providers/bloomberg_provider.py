@@ -1,6 +1,5 @@
-from pathlib import Path
 import json
-
+from pathlib import Path
 
 SAMPLE_FIXTURE_PATH = Path("data/sample/bloomberg_reference_sample.json")
 
@@ -17,9 +16,7 @@ def fetch_raw_bloomberg_history(
     access_mode="APPROVED_SAMPLE",
 ):
     if access_mode != "APPROVED_SAMPLE":
-        raise ValueError(
-            f"Unsupported Bloomberg access mode: {access_mode}"
-        )
+        raise ValueError(f"Unsupported Bloomberg access mode: {access_mode}")
 
     with open(SAMPLE_FIXTURE_PATH, encoding="utf-8") as file:
         payload = json.load(file)
@@ -28,24 +25,24 @@ def fetch_raw_bloomberg_history(
         if series.get("provider_identifier") == identifier:
             return series.get("observations", [])
 
-    raise ValueError(
-        f"No Bloomberg sample data found for {identifier}"
-    )
+    raise ValueError(f"No Bloomberg sample data found for {identifier}")
 
 
 def normalize_bloomberg_history(raw_data, canonical_ticker):
     rows = []
 
     for observation in raw_data:
-        rows.append({
-            "date": observation["observation_date"],
-            "ticker": canonical_ticker,
-            "open": float(observation["open_value"]),
-            "high": float(observation["high_value"]),
-            "low": float(observation["low_value"]),
-            "close": float(observation["close_value"]),
-            "volume": int(observation["volume_value"]),
-        })
+        rows.append(
+            {
+                "date": observation["observation_date"],
+                "ticker": canonical_ticker,
+                "open": float(observation["open_value"]),
+                "high": float(observation["high_value"]),
+                "low": float(observation["low_value"]),
+                "close": float(observation["close_value"]),
+                "volume": int(observation["volume_value"]),
+            }
+        )
 
     return rows
 
@@ -55,9 +52,7 @@ def fetch_bloomberg_prices(
     access_mode="APPROVED_SAMPLE",
 ):
     if canonical_ticker not in BLOOMBERG_IDENTIFIERS:
-        raise ValueError(
-            f"Unsupported canonical ticker for Bloomberg: {canonical_ticker}"
-        )
+        raise ValueError(f"Unsupported canonical ticker for Bloomberg: {canonical_ticker}")
 
     identifier = BLOOMBERG_IDENTIFIERS[canonical_ticker]
     raw_observations = fetch_raw_bloomberg_history(

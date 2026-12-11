@@ -1,5 +1,5 @@
-from pathlib import Path
 import json
+from pathlib import Path
 
 from analytics import (
     align_series,
@@ -8,7 +8,6 @@ from analytics import (
     calculate_relative_performance,
 )
 from providers.bloomberg_provider import fetch_bloomberg_prices
-
 
 DATA_DIR = Path("data/sample")
 
