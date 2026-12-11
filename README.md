@@ -82,6 +82,22 @@ python src/dashboard.py
 
 Then open the local URL displayed by Dash (by default <http://127.0.0.1:8050>). Stop the server with `Ctrl+C`.
 
+## Continuous integration and releases
+
+GitHub Actions runs the CI workflow on pull requests:
+
+1. `lint` checks the code with Ruff and verifies formatting.
+2. `test` runs the unit tests with pytest, after lint succeeds.
+
+After a pull request is merged into `Alexandre-Damianos`, the Release workflow
+runs the same checks and examines Conventional Commit messages since the
+previous version tag. A `feat:` change requests a MINOR version, a `fix:`
+change requests a PATCH version, and documentation-only changes do not create
+a new tag.
+
+The target branch requires a pull request and successful `lint` and `test`
+checks before merging.
+
 ## Environment constraints
 
 - The default Bloomberg stage runs offline from the approved sample file. No Bloomberg terminal or credential is needed.
