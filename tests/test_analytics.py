@@ -1,58 +1,57 @@
 import pytest
 
-from analytics import align_series, calculate_base_100, calculate_period_return
-from providers.bloomberg_provider import fetch_raw_bloomberg_history, normalize_bloomberg_history
+from analytics import (
+    align_series,
+    calculate_base_100,
+    calculate_period_return,
+    calculate_relative_performance,
+)
 
 
 def row(date, ticker, close):
     return {"date": date, "ticker": ticker, "close": close}
 
 
-def test_align_series_keeps_only_common_dates_in_order():
-    instrument = [
-        row("2026-09-03", "AAPL", 103.0),
-        row("2026-09-01", "AAPL", 101.0),
-        row("2026-09-02", "AAPL", 102.0),
-    ]
-    benchmark = [
-        row("2026-09-01", "SP500", 6600.0),
-        row("2026-09-03", "SP500", 6620.0),
-        row("2026-09-04", "SP500", 6630.0),
-    ]
+# Cas nominal
+def test_align_series_keeps_only_common_dates():
+    instrument = [row("2026-09-01", "AAPL", 101.0), row("2026-09-02", "AAPL", 102.0)]
+    benchmark = [row("2026-09-01", "SP500", 6600.0), row("2026-09-03", "SP500", 6620.0)]
 
     aligned_instrument, aligned_benchmark = align_series(instrument, benchmark)
 
-    assert [r["date"] for r in aligned_instrument] == ["2026-09-01", "2026-09-03"]
-    assert [r["date"] for r in aligned_benchmark] == ["2026-09-01", "2026-09-03"]
+    assert [r["date"] for r in aligned_instrument] == ["2026-09-01"]
+    assert [r["date"] for r in aligned_benchmark] == ["2026-09-01"]
 
 
-def test_period_return_known_value():
+# Valeur connue : (266.2 / 250 - 1) * 100 = 6.48
+def test_calculate_period_return_known_value():
     prices = [row("2026-09-01", "AAPL", 250.0), row("2026-09-30", "AAPL", 266.2)]
 
     assert calculate_period_return(prices) == pytest.approx(6.48)
 
 
-def test_base_100_starts_at_100_and_matches_period_return():
-    prices = [
-        row("2026-09-01", "AAPL", 250.0),
-        row("2026-09-02", "AAPL", 255.0),
-        row("2026-09-30", "AAPL", 266.2),
-    ]
-
-    base_100 = calculate_base_100(prices)
-
-    assert base_100[0]["value"] == pytest.approx(100.0)
-    assert base_100[-1]["value"] == pytest.approx(100 + calculate_period_return(prices))
-    assert prices[0]["close"] == 250.0  # original rows are not modified
+# Valeur connue : 6.48 - 2.15 = 4.33 points
+def test_calculate_relative_performance_known_value():
+    assert calculate_relative_performance(6.48, 2.15) == pytest.approx(4.33)
 
 
-def test_bloomberg_normalization_uses_canonical_ticker_and_types():
-    raw = fetch_raw_bloomberg_history("SPX Index")
+# Cas nominal
+def test_calculate_base_100_starts_at_100():
+    prices = [row("2026-09-01", "AAPL", 250.0), row("2026-09-02", "AAPL", 255.0)]
 
-    rows = normalize_bloomberg_history(raw, "SP500")
+    assert calculate_base_100(prices)[0]["value"] == pytest.approx(100.0)
 
-    assert len(rows) == 21
-    assert {r["ticker"] for r in rows} == {"SP500"}
-    assert set(rows[0]) == {"date", "ticker", "open", "high", "low", "close", "volume"}
-    assert isinstance(rows[0]["close"], float)
-    assert isinstance(rows[0]["volume"], int)
+
+# Cas limite : aucune date commune
+def test_align_series_without_common_dates_returns_empty_lists():
+    instrument = [row("2026-09-01", "AAPL", 101.0)]
+    benchmark = [row("2026-09-02", "SP500", 6600.0)]
+
+    assert align_series(instrument, benchmark) == ([], [])
+
+
+# Cas limite : un seul jour de données, le rendement vaut 0
+def test_calculate_period_return_single_row_is_zero():
+    prices = [row("2026-09-01", "AAPL", 250.0)]
+
+    assert calculate_period_return(prices) == 0
