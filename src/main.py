@@ -1,7 +1,15 @@
-from pathlib import Path
 import csv
 import json
+from pathlib import Path
 
+from analytics import (
+    align_series,
+    calculate_base_100,
+    calculate_period_return,
+    calculate_relative_performance,
+)
+from providers import bloomberg_provider
+from providers.yahoo_provider import YAHOO_SYMBOLS, fetch_yahoo_prices
 
 DATA_DIR = Path("data/sample")
 
@@ -11,12 +19,18 @@ DATA_DIR = Path("data/sample")
 LOOKBACK_LABEL = "1 month"
 INTERVAL_LABEL = "Daily"
 
+DEFAULT_PROVIDER = "bloomberg"
+
+YAHOO_PERIOD = "1mo"
+YAHOO_INTERVAL = "1d"
+
 
 def load_instruments():
     with open(DATA_DIR / "instruments.json", encoding="utf-8") as file:
         return json.load(file)
 
 
+# Local CSV path, kept to validate analytics if a provider is unavailable.
 def load_prices():
     with open(DATA_DIR / "prices.csv", encoding="utf-8") as file:
         return list(csv.DictReader(file))
@@ -24,64 +38,139 @@ def load_prices():
 
 def filter_prices(prices, ticker):
     return [row for row in prices if row["ticker"] == ticker]
-def get_first_close(prices):
-    return float(prices[0]["close"])
 
 
-def get_last_close(prices):
-    return float(prices[-1]["close"])
+def normalize_price_row(row):
+    return {
+        "date": row["date"],
+        "ticker": row["ticker"],
+        "open": float(row["open"]),
+        "high": float(row["high"]),
+        "low": float(row["low"]),
+        "close": float(row["close"]),
+        "volume": int(row["volume"]),
+    }
 
 
-def get_first_date(prices):
-    return prices[0]["date"]
+# Local CSV provider: string rows -> canonical rows.
+def fetch_csv_asset_prices(prices, asset):
+    rows = filter_prices(prices, asset["ticker"])
+    return [normalize_price_row(row) for row in rows]
 
 
-def get_last_date(prices):
-    return prices[-1]["date"]
-
-
-def compute_return(prices):
-    first_close = get_first_close(prices)
-    last_close = get_last_close(prices)
-    return (last_close - first_close) / first_close * 100
-
-
-def display_market_summary(asset, prices, show_currency=True):
+def fetch_yahoo_asset_prices(asset):
     ticker = asset["ticker"]
-    name = asset["name"]
-    first_close = get_first_close(prices)
-    last_close = get_last_close(prices)
-    currency_str = f" {asset['currency']}" if show_currency and "currency" in asset else ""
+    return fetch_yahoo_prices(
+        symbol=YAHOO_SYMBOLS[ticker],
+        canonical_ticker=ticker,
+        period=YAHOO_PERIOD,
+        interval=YAHOO_INTERVAL,
+    )
 
-    print(f"{ticker} - {name}")
-    print(f"Observations : {len(prices)}")
-    print(f"First date   : {get_first_date(prices)}")
-    print(f"Last date    : {get_last_date(prices)}")
-    print(f"First close  : {first_close:.2f}{currency_str}")
-    print(f"Last close   : {last_close:.2f}{currency_str}")
-    print(f"Return       : {compute_return(prices):+.2f} %")
 
-def main():
+# Every provider returns canonical rows; only the label and source differ.
+def fetch_market_prices(provider, instrument, benchmark):
+    if provider == "bloomberg":
+        label = f"Bloomberg stage ({bloomberg_provider.ACCESS_MODE})"
+        access_mode = bloomberg_provider.ACCESS_MODE
+        instrument_prices = bloomberg_provider.fetch_bloomberg_prices(instrument["ticker"])
+        benchmark_prices = bloomberg_provider.fetch_bloomberg_prices(benchmark["ticker"])
+    elif provider == "yahoo":
+        label = "Yahoo Finance via yfinance"
+        access_mode = "LIVE"
+        instrument_prices = fetch_yahoo_asset_prices(instrument)
+        benchmark_prices = fetch_yahoo_asset_prices(benchmark)
+    elif provider == "csv":
+        label = "Local CSV sample (data/sample/prices.csv)"
+        access_mode = "LOCAL_SAMPLE"
+        prices = load_prices()
+        instrument_prices = fetch_csv_asset_prices(prices, instrument)
+        benchmark_prices = fetch_csv_asset_prices(prices, benchmark)
+    else:
+        raise ValueError(f"Unsupported provider: {provider}")
+
+    return label, access_mode, instrument_prices, benchmark_prices
+
+
+# Shared application result, consumed by the terminal (TD10) and Dash (TD11).
+def build_market_snapshot(provider=DEFAULT_PROVIDER):
     instruments = load_instruments()
-    prices = load_prices()
-
     instrument = instruments["instrument"]
     benchmark = instruments["benchmark"]
 
-    instrument_prices = filter_prices(prices, instrument["ticker"])
-    benchmark_prices = filter_prices(prices, benchmark["ticker"])
+    provider_label, access_mode, instrument_prices, benchmark_prices = fetch_market_prices(
+        provider,
+        instrument,
+        benchmark,
+    )
 
-    print("=== MarketPulse ===\n")
-    print("Market configuration")
-    print(f"Period   : {LOOKBACK_LABEL}")
-    print(f"Interval : {INTERVAL_LABEL}\n")
+    aligned_instrument, aligned_benchmark = align_series(
+        instrument_prices,
+        benchmark_prices,
+    )
 
-    print("Instrument")
-    display_market_summary(instrument, instrument_prices, show_currency=True)
+    instrument_return = calculate_period_return(aligned_instrument)
+    benchmark_return = calculate_period_return(aligned_benchmark)
+
+    return {
+        "provider": provider_label,
+        "access_mode": access_mode,
+        "lookback": LOOKBACK_LABEL,
+        "interval": INTERVAL_LABEL,
+        "instrument": instrument,
+        "benchmark": benchmark,
+        "instrument_return": instrument_return,
+        "benchmark_return": benchmark_return,
+        "relative_performance": calculate_relative_performance(
+            instrument_return,
+            benchmark_return,
+        ),
+        "instrument_base_100": calculate_base_100(aligned_instrument),
+        "benchmark_base_100": calculate_base_100(aligned_benchmark),
+    }
+
+
+def main():
+    snapshot = build_market_snapshot()
+
+    instrument = snapshot["instrument"]
+    benchmark = snapshot["benchmark"]
+    instrument_base_100 = snapshot["instrument_base_100"]
+    benchmark_base_100 = snapshot["benchmark_base_100"]
+
+    print("=== MarketPulse ===")
     print()
-
-    print("Benchmark")
-    display_market_summary(benchmark, benchmark_prices, show_currency=False)
+    print("Provider")
+    print(snapshot["provider"])
+    print()
+    print("Access mode")
+    print(snapshot["access_mode"])
+    print()
+    print("Market configuration")
+    print(f"Instrument : {instrument['ticker']} - {instrument['name']}")
+    print(f"Benchmark  : {benchmark['ticker']} - {benchmark['name']}")
+    print(f"Period     : {snapshot['lookback']}")
+    print(f"Interval   : {snapshot['interval']}")
+    print()
+    print("Common observations")
+    print(f"Count      : {len(instrument_base_100)}")
+    print(f"First date : {instrument_base_100[0]['date']}")
+    print(f"Last date  : {instrument_base_100[-1]['date']}")
+    print()
+    print(f"Instrument return : {snapshot['instrument_return']:.2f}%")
+    print(f"Benchmark return  : {snapshot['benchmark_return']:.2f}%")
+    print()
+    print("Relative performance")
+    print(
+        f"{instrument['ticker']} vs {benchmark['ticker']} : "
+        f"{snapshot['relative_performance']:+.2f} percentage points"
+    )
+    print()
+    print("Base 100")
+    inst_start, inst_end = instrument_base_100[0]["value"], instrument_base_100[-1]["value"]
+    print(f"{instrument['ticker']:<6}: {inst_start:.2f} -> {inst_end:.2f}")
+    bench_start, bench_end = benchmark_base_100[0]["value"], benchmark_base_100[-1]["value"]
+    print(f"{benchmark['ticker']:<6}: {bench_start:.2f} -> {bench_end:.2f}")
 
 
 if __name__ == "__main__":
