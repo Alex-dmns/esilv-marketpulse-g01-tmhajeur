@@ -31,6 +31,19 @@ This section describes the team's final release. The rest of this README is the 
 | Final provider (default) | **Bloomberg stage - `APPROVED_SAMPLE`** (instructor fixture `data/sample/bloomberg_reference_sample.json`, not LIVE Bloomberg) |
 | Alternative provider | Yahoo Finance via `yfinance` (LIVE, needs internet): `build_market_snapshot("yahoo")` |
 
+### Continuous integration (TD13)
+
+Every pull request runs `.github/workflows/ci.yml`: the `lint` job (`ruff check .` and `ruff format --check .`), then the `test` job (`pytest -q`) only if lint is green.
+
+Every merge into `main` runs `.github/workflows/release.yml`: it calls the same CI, then `scripts/next_version.sh` reads the Conventional Commits since the last tag and the `tag` job pushes an annotated SemVer tag.
+
+| Commit on `main` | Result |
+|---|---|
+| `fix:` | PATCH tag (v0.2.0 -> v0.2.1) |
+| `feat:` | MINOR tag (v0.2.1 -> v0.3.0) |
+| `feat!:` or `BREAKING CHANGE` | MAJOR tag (v0.3.0 -> v1.0.0) |
+| `docs:`, `test:`, `ci:`, `chore:` | no tag |
+
 ### Install and run
 
 From the repository root:
