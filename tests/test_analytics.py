@@ -2,6 +2,7 @@ import pytest
 
 from analytics import (
     align_series,
+    calculate_average_close,
     calculate_base_100,
     calculate_period_return,
     calculate_relative_performance,
@@ -28,6 +29,12 @@ def test_calculate_period_return_known_value():
     prices = [row("2026-09-01", "AAPL", 250.0), row("2026-09-30", "AAPL", 266.2)]
 
     assert calculate_period_return(prices) == pytest.approx(6.48)
+
+
+def test_calculate_average_close_returns_mean_of_closes():
+    prices = [row("2026-09-01", "AAPL", 250.0), row("2026-09-02", "AAPL", 260.0)]
+
+    assert calculate_average_close(prices) == pytest.approx(255.0)
 
 
 # Valeur connue : 6.48 - 2.15 = 4.33 points
