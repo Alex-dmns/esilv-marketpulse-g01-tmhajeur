@@ -1,0 +1,2 @@
+# Shell scripts keep Linux line endings (otherwise: $'\r': command not found in CI)
+*.sh text eol=lf
