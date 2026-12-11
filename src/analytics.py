@@ -22,6 +22,13 @@ def calculate_period_return(prices):
     return (last_close / first_close - 1) * 100
 
 
+def calculate_average_close(prices):
+    if not prices:
+        raise ValueError("prices must contain at least one observation")
+
+    return sum(row["close"] for row in prices) / len(prices)
+
+
 def calculate_relative_performance(
     instrument_return,
     benchmark_return,
