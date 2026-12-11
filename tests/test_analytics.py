@@ -48,3 +48,8 @@ def test_average_close_known_value():
         {"date": "2024-01-03", "ticker": "AAPL", "close": 120.0},
     ]
     assert calculate_average_close(prices) == pytest.approx(110.0)
+
+
+def test_period_return_empty_raises():
+    with pytest.raises(ValueError):
+        calculate_period_return([])
