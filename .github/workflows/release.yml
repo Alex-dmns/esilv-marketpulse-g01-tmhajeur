@@ -2,37 +2,40 @@ name: Release
 
 on:
   push:
-    branches: [main]
+    branches: [main]            # une PR mergee = un push sur main
 
 permissions:
-  contents: write
+  contents: write               # le token par defaut peut pousser un tag
 
-concurrency: release
+concurrency: release            # jamais deux releases en meme temps
 
 jobs:
   ci:
-    uses: ./.github/workflows/ci.yml
+    uses: ./.github/workflows/ci.yml          # etapes 1 et 2 : lint -> test
 
   version:
     needs: ci
     runs-on: ubuntu-latest
     outputs:
-      tag: ${{ steps.bump.outputs.tag }}
+      next: ${{ steps.bump.outputs.next }}
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 0                      # tout l'historique et les tags
       - id: bump
-        run: |
-          TAG=$(bash scripts/next_version.sh)
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+        run: ./scripts/next_version.sh
 
   tag:
     needs: version
-    if: needs.version.outputs.tag != ''
+    if: needs.version.outputs.next != ''      # rien a publier -> on s'arrete
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.version.outputs.next }}
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          git tag ${{ needs.version.outputs.tag }}
-          git push origin ${{ needs.version.outputs.tag }}
+      - name: Create and push the annotated tag
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Release $TAG"
+          git push origin "$TAG"
